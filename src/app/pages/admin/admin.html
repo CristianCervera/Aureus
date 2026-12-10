@@ -1,0 +1,198 @@
+<header class="head rise">
+  <div>
+    <span class="eyebrow">Superadmin</span>
+    <h1 class="page-title">{{ 'admin.title' | t }}</h1>
+  </div>
+  <div class="segmented tabs">
+    @for (t of tabs; track t.id) {
+      <button [class.active]="tab() === t.id" (click)="tab.set(t.id)"><app-icon [name]="t.icon" [size]="14" /> {{ t.label | t }}</button>
+    }
+  </div>
+</header>
+
+<p class="alert info"><app-icon name="lock" [size]="14" /> {{ 'admin.privacyNote' | t }}</p>
+
+@if (!auth.user()?.totpEnabled) {
+  <section class="card mfa-required">
+    <app-icon name="shield" [size]="34" />
+    <p>{{ 'admin.mfaRequired' | t }}</p>
+    <a routerLink="/settings" class="btn btn-primary">{{ 'admin.goSettings' | t }}</a>
+  </section>
+} @else {
+  @switch (tab()) {
+    @case ('overview') {
+      @if (stats(); as s) {
+        <div class="stats">
+          @for (k of [
+            { l: 'admin.totalUsers', v: s.users, i: 'users', c: 'var(--gold)' },
+            { l: 'admin.active30', v: s.active30d, i: 'activity', c: 'var(--green)' },
+            { l: 'admin.signups30', v: s.signups30d, i: 'sparkles', c: 'var(--cyan)' },
+            { l: 'admin.mfa', v: s.mfaEnabled, i: 'fingerprint', c: 'var(--violet)' },
+            { l: 'admin.transactions', v: s.transactions, i: 'receipt', c: 'var(--pink)' },
+            { l: 'admin.imports', v: s.imports, i: 'cloud-upload', c: 'var(--cyan)' },
+            { l: 'admin.failed30', v: s.failedLogins30d, i: 'alert', c: 'var(--red)' },
+            { l: 'admin.disabled', v: s.disabled, i: 'ban', c: 'var(--amber)' }
+          ]; track k.l) {
+            <article class="card stat rise">
+              <span class="s-icon" [style.color]="k.c"><app-icon [name]="k.i" [size]="18" /></span>
+              <span class="eyebrow">{{ k.l | t }}</span>
+              <strong class="num">{{ k.v }}</strong>
+            </article>
+          }
+        </div>
+        <section class="card rise" style="margin-top: 18px">
+          <div class="card-head"><h2>{{ 'admin.growth' | t }}</h2></div>
+          <app-chart [config]="growthChart()" [height]="240" />
+        </section>
+      }
+    }
+
+    @case ('users') {
+      <section class="card">
+        <div class="card-head">
+          <div class="search">
+            <app-icon name="search" [size]="16" />
+            <input class="input" type="search" [placeholder]="'admin.search' | t" (input)="searchUsers($any($event.target).value)" />
+          </div>
+          <span class="chip">{{ users()?.total ?? 0 }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'admin.user' | t }}</th><th>{{ 'admin.role' | t }}</th><th>{{ 'admin.status' | t }}</th><th>2FA</th>
+                <th class="hide-m">{{ 'admin.transactions' | t }}</th><th class="hide-m">{{ 'admin.created' | t }}</th>
+                <th class="hide-m">{{ 'admin.lastLogin' | t }}</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of users()?.items ?? []; track u.id) {
+                <tr>
+                  <td><div class="u-name">{{ u.name }}</div><div class="u-mail">{{ u.email }}</div></td>
+                  <td><span class="chip" [class.gold]="u.role === 'superadmin'">{{ 'admin.' + u.role | t }}</span></td>
+                  <td><span class="chip" [class.ok]="u.status === 'active'" [class.bad]="u.status !== 'active'">{{ (u.status === 'active' ? 'admin.active' : 'admin.disabledStatus') | t }}</span></td>
+                  <td>@if (u.totpEnabled) { <app-icon name="shield-check" [size]="16" class="pos" /> } @else { <span class="muted">—</span> }</td>
+                  <td class="hide-m num">{{ u.transactions }}</td>
+                  <td class="hide-m">{{ u.createdAt | fdate }}</td>
+                  <td class="hide-m">{{ u.lastLoginAt ? (u.lastLoginAt | fdate: 'datetime') : ('admin.never' | t) }}</td>
+                  <td class="actions">
+                    @if (u.id !== auth.user()?.id) {
+                      <button class="btn btn-ghost btn-icon btn-sm" (click)="menuFor.set(menuFor() === u.id ? null : u.id)" [attr.aria-label]="'admin.actions' | t">
+                        <app-icon name="user-cog" [size]="17" />
+                      </button>
+                      @if (menuFor() === u.id) {
+                        <div class="menu glass glass-strong">
+                          @if (u.status === 'active') {
+                            <button (click)="update(u, { status: 'disabled' })"><app-icon name="ban" [size]="15" /> {{ 'admin.disable' | t }}</button>
+                          } @else {
+                            <button (click)="update(u, { status: 'active' })"><app-icon name="circle-check" [size]="15" /> {{ 'admin.enable' | t }}</button>
+                          }
+                          @if (u.role === 'user') {
+                            <button (click)="update(u, { role: 'superadmin' })"><app-icon name="shield" [size]="15" /> {{ 'admin.makeAdmin' | t }}</button>
+                          } @else {
+                            <button (click)="update(u, { role: 'user' })"><app-icon name="user" [size]="15" /> {{ 'admin.makeUser' | t }}</button>
+                          }
+                          <button (click)="action(u, 'unlock')"><app-icon name="unlock" [size]="15" /> {{ 'admin.unlock' | t }}</button>
+                          <button (click)="action(u, 'revoke-sessions')"><app-icon name="log-out" [size]="15" /> {{ 'admin.revoke' | t }}</button>
+                          @if (u.totpEnabled) {
+                            <button (click)="action(u, 'reset-mfa')"><app-icon name="refresh" [size]="15" /> {{ 'admin.resetMfa' | t }}</button>
+                          }
+                          <button class="danger" (click)="remove(u)"><app-icon name="trash" [size]="15" /> {{ 'admin.delete' | t }}</button>
+                        </div>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if ((users()?.total ?? 0) > (users()?.pageSize ?? 20)) {
+          <nav class="pager">
+            <button class="btn btn-sm" [disabled]="userPage() <= 1" (click)="userPage.set(userPage() - 1)"><app-icon name="chevron-left" [size]="14" /></button>
+            <span class="muted">{{ userPage() }}</span>
+            <button class="btn btn-sm" [disabled]="userPage() * (users()?.pageSize ?? 20) >= (users()?.total ?? 0)" (click)="userPage.set(userPage() + 1)"><app-icon name="chevron-right" [size]="14" /></button>
+          </nav>
+        }
+      </section>
+    }
+
+    @case ('categories') {
+      <section class="card new-cat">
+        <div class="card-head"><h2>{{ 'admin.newCategory' | t }}</h2></div>
+        <div class="form-row">
+          <div class="field"><label>{{ 'admin.key' | t }}</label><input class="input" [(ngModel)]="newCat.key" placeholder="pets" pattern="[a-z0-9_]+" /></div>
+          <div class="field"><label>{{ 'admin.nameEs' | t }}</label><input class="input" [(ngModel)]="newCat.nameEs" /></div>
+          <div class="field"><label>{{ 'admin.nameEn' | t }}</label><input class="input" [(ngModel)]="newCat.nameEn" /></div>
+          <div class="field"><label>{{ 'admin.type' | t }}</label>
+            <select class="input" [(ngModel)]="newCat.type"><option value="expense">{{ 'categoryType.expense' | t }}</option><option value="income">{{ 'categoryType.income' | t }}</option></select>
+          </div>
+          <div class="field"><label>{{ 'admin.icon' | t }}</label>
+            <select class="input" [(ngModel)]="newCat.icon">@for (i of icons; track i) { <option [value]="i">{{ i }}</option> }</select>
+          </div>
+          <div class="field color"><label>{{ 'admin.color' | t }}</label><input type="color" [(ngModel)]="newCat.color" /></div>
+          <button class="btn btn-primary" [disabled]="!newCat.key || !newCat.nameEs || !newCat.nameEn" (click)="createCategory()"><app-icon name="plus" [size]="16" /> {{ 'admin.create' | t }}</button>
+        </div>
+      </section>
+      <div class="cat-grid">
+        @for (c of categories(); track c.id) {
+          <article class="card cat-card">
+            <div class="cat-top">
+              <span class="cat-badge" [style.background]="c.color + '22'" [style.color]="c.color"><app-icon [name]="c.icon" [size]="18" /></span>
+              <div class="grow">
+                <strong>{{ c | catName }}</strong>
+                <div class="muted small">{{ c.key }} · {{ 'categoryType.' + c.type | t }}</div>
+              </div>
+              <input type="color" [ngModel]="c.color" (change)="saveColor(c, $any($event.target).value)" [attr.aria-label]="'admin.color' | t" />
+              @if (!c.isFallback) {
+                <button class="btn btn-ghost btn-icon btn-sm" (click)="deleteCategory(c)" [attr.aria-label]="'admin.delete' | t"><app-icon name="trash" [size]="15" /></button>
+              }
+            </div>
+            <div class="rules">
+              @for (r of c.rules; track r.id) {
+                <span class="chip rule">{{ r.pattern }}<button (click)="deleteRule(r.id)" aria-label="Remove"><app-icon name="x" [size]="12" /></button></span>
+              }
+            </div>
+            <form class="add-rule" (ngSubmit)="addRule(c)">
+              <input class="input" [name]="'r' + c.id" [(ngModel)]="newRule[c.id]" [placeholder]="'admin.rulePlaceholder' | t" maxlength="80" />
+              <button class="btn btn-sm" type="submit"><app-icon name="plus" [size]="14" /></button>
+            </form>
+          </article>
+        }
+      </div>
+    }
+
+    @case ('audit') {
+      <section class="card">
+        <div class="card-head">
+          <div class="search">
+            <app-icon name="search" [size]="16" />
+            <input class="input" type="search" [placeholder]="'admin.filterAction' | t" (input)="searchAudit($any($event.target).value)" />
+          </div>
+          <span class="chip">{{ audit()?.total ?? 0 }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>{{ 'admin.when' | t }}</th><th>{{ 'admin.action' | t }}</th><th class="hide-m">{{ 'admin.user' | t }}</th><th class="hide-m">IP#</th><th>{{ 'admin.details' | t }}</th></tr></thead>
+            <tbody>
+              @for (e of audit()?.items ?? []; track e.id) {
+                <tr>
+                  <td class="nowrap">{{ e.createdAt | fdate: 'datetime' }}</td>
+                  <td><span class="chip" [class.bad]="e.action.includes('fail') || e.action.includes('lock') || e.action.includes('reuse')">{{ e.action }}</span></td>
+                  <td class="hide-m mono">{{ e.userId?.slice(0, 8) ?? '—' }}</td>
+                  <td class="hide-m mono">{{ e.ipHash ?? '—' }}</td>
+                  <td class="muted small">{{ metaText(e.meta) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="pager">
+          <button class="btn btn-sm" [disabled]="auditPage() <= 1" (click)="auditPage.set(auditPage() - 1)"><app-icon name="chevron-left" [size]="14" /></button>
+          <span class="muted">{{ auditPage() }}</span>
+          <button class="btn btn-sm" [disabled]="auditPage() * (audit()?.pageSize ?? 50) >= (audit()?.total ?? 0)" (click)="auditPage.set(auditPage() + 1)"><app-icon name="chevron-right" [size]="14" /></button>
+        </nav>
+      </section>
+    }
+  }
+}

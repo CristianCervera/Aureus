@@ -1,0 +1,126 @@
+<header class="head rise">
+  <span class="eyebrow">{{ auth.user()?.email }}</span>
+  <h1 class="page-title">{{ 'settings.title' | t }}</h1>
+</header>
+
+<div class="cols">
+  <div class="col">
+    <!-- Profile -->
+    <section class="card rise">
+      <div class="card-head"><h2><app-icon name="user" [size]="17" /> {{ 'settings.profile' | t }}</h2></div>
+      <div class="field">
+        <label for="s-name">{{ 'auth.name' | t }}</label>
+        <input id="s-name" class="input" [(ngModel)]="name" maxlength="80" />
+      </div>
+      <div class="field">
+        <label>{{ 'settings.language' | t }}</label>
+        <div><app-lang-switch /></div>
+      </div>
+      <button class="btn btn-primary" [disabled]="name.trim().length < 2" (click)="saveProfile()">{{ 'settings.save' | t }}</button>
+    </section>
+
+    <!-- Rules -->
+    <section class="card rise" style="animation-delay: .05s">
+      <div class="card-head"><h2><app-icon name="tag" [size]="17" /> {{ 'settings.rules' | t }}</h2></div>
+      @if (!rules().length) {
+        <p class="muted small">{{ 'settings.rulesEmpty' | t }}</p>
+      }
+      @for (r of rules(); track r.id) {
+        <div class="list-row">
+          <span class="chip">"{{ r.pattern }}"</span>
+          <app-icon name="chevron-right" [size]="14" class="muted" />
+          <span class="grow">{{ cats.byId().get(r.categoryId) | catName }}</span>
+          <span class="meta">{{ r.createdAt | fdate }}</span>
+          <button class="btn btn-ghost btn-icon btn-sm" (click)="deleteRule(r)" aria-label="Delete"><app-icon name="trash" [size]="15" /></button>
+        </div>
+      }
+    </section>
+
+    <!-- Data -->
+    <section class="card rise" style="animation-delay: .1s">
+      <div class="card-head"><h2><app-icon name="download" [size]="17" /> {{ 'settings.data' | t }}</h2></div>
+      <button class="btn" (click)="exportData()"><app-icon name="download" [size]="16" /> {{ 'settings.export' | t }}</button>
+      <hr />
+      <h3 class="danger-title">{{ 'settings.deleteAccount' | t }}</h3>
+      <p class="muted small">{{ 'settings.deleteText' | t }}</p>
+      @if (!deleting()) {
+        <button class="btn btn-danger" (click)="deleting.set(true)" [disabled]="auth.isAdmin()"><app-icon name="trash" [size]="16" /> {{ 'settings.deleteAccount' | t }}</button>
+      } @else {
+        <div class="field">
+          <label>{{ 'settings.deleteConfirm' | t }}</label>
+          <input class="input" type="password" [(ngModel)]="delPw" autocomplete="current-password" />
+        </div>
+        @if (auth.user()?.totpEnabled) {
+          <div class="field">
+            <label>{{ 'settings.mfaCode' | t }}</label>
+            <input class="input otp-input" [(ngModel)]="delCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+          </div>
+        }
+        <div class="row-actions">
+          <button class="btn" (click)="deleting.set(false)">{{ 'tx.cancel' | t }}</button>
+          <button class="btn btn-danger" [disabled]="!delPw" (click)="deleteAccount()">{{ 'settings.deleteButton' | t }}</button>
+        </div>
+      }
+    </section>
+  </div>
+
+  <div class="col">
+    <!-- Security -->
+    <section class="card rise" style="animation-delay: .04s">
+      <div class="card-head">
+        <h2><app-icon name="fingerprint" [size]="17" /> {{ 'settings.mfa' | t }}</h2>
+        <span class="chip" [class.on]="auth.user()?.totpEnabled">{{ (auth.user()?.totpEnabled ? 'settings.mfaOn' : 'settings.mfaOff') | t }}</span>
+      </div>
+      @if (!auth.user()?.totpEnabled) {
+        @if (mfaSetup(); as s) {
+          <p class="muted small">{{ 'settings.mfaScan' | t }}</p>
+          <div class="qr-wrap">
+            <img [src]="s.qrDataUrl" alt="QR" width="180" height="180" />
+            <div>
+              <span class="muted small">{{ 'settings.mfaManual' | t }}</span>
+              <code class="secret">{{ s.secret }}</code>
+            </div>
+          </div>
+          <div class="field">
+            <label>{{ 'settings.mfaCode' | t }}</label>
+            <input class="input otp-input" [(ngModel)]="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+          </div>
+          <button class="btn btn-primary" [disabled]="mfaCode.length !== 6" (click)="enableMfa()"><app-icon name="shield-check" [size]="16" /> {{ 'settings.mfaEnable' | t }}</button>
+        } @else {
+          <button class="btn btn-primary" (click)="startMfa()"><app-icon name="smartphone" [size]="16" /> {{ 'settings.mfaEnable' | t }}</button>
+        }
+      } @else {
+        @if (!mfaDisabling()) {
+          <button class="btn" (click)="mfaDisabling.set(true)">{{ 'settings.mfaDisable' | t }}</button>
+        } @else {
+          <div class="field"><label>{{ 'auth.password' | t }}</label><input class="input" type="password" [(ngModel)]="mfaPw" autocomplete="current-password" /></div>
+          <div class="field"><label>{{ 'settings.mfaCode' | t }}</label><input class="input otp-input" [(ngModel)]="mfaCode" inputmode="numeric" maxlength="6" /></div>
+          <div class="row-actions">
+            <button class="btn" (click)="mfaDisabling.set(false)">{{ 'tx.cancel' | t }}</button>
+            <button class="btn btn-danger" [disabled]="!mfaPw || mfaCode.length !== 6" (click)="disableMfa()">{{ 'settings.mfaDisable' | t }}</button>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="card rise" style="animation-delay: .08s">
+      <div class="card-head"><h2><app-icon name="key" [size]="17" /> {{ 'settings.changePassword' | t }}</h2></div>
+      <div class="field"><label>{{ 'settings.currentPassword' | t }}</label><input class="input" type="password" [(ngModel)]="pw.current" autocomplete="current-password" /></div>
+      <div class="field">
+        <label>{{ 'settings.newPassword' | t }}</label>
+        <input class="input" type="password" [(ngModel)]="pw.next" autocomplete="new-password" [class.invalid]="pw.next && !newPasswordValid()" />
+        <span class="hint">{{ 'auth.passwordHint' | t }}</span>
+      </div>
+      @if (auth.user()?.totpEnabled) {
+        <div class="field"><label>{{ 'settings.mfaCode' | t }}</label><input class="input otp-input" [(ngModel)]="pw.code" inputmode="numeric" maxlength="6" /></div>
+      }
+      <button class="btn btn-primary" [disabled]="pwBusy() || !pw.current || !newPasswordValid()" (click)="changePassword()">{{ 'settings.changePassword' | t }}</button>
+    </section>
+
+    <section class="card rise" style="animation-delay: .12s">
+      <div class="card-head"><h2><app-icon name="smartphone" [size]="17" /> {{ 'settings.sessions' | t }}</h2></div>
+      <p class="muted small">{{ 'settings.logoutAllText' | t }}</p>
+      <button class="btn" (click)="logoutAll()"><app-icon name="log-out" [size]="16" /> {{ 'settings.logoutAll' | t }}</button>
+    </section>
+  </div>
+</div>

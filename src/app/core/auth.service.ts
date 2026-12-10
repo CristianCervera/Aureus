@@ -1,0 +1,106 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Observable, firstValueFrom, finalize, map, shareReplay, tap } from 'rxjs';
+import { I18n } from './i18n/i18n.service';
+import type { MfaChallenge, SessionResponse, UserProfile } from './models';
+
+/**
+ * Access token lives only in memory (never in localStorage) so XSS cannot
+ * persist it. The refresh token is an HttpOnly cookie the JS cannot read.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly i18n = inject(I18n);
+
+  private accessToken: string | null = null;
+  private refresh$: Observable<string> | null = null;
+  private expiryTimer?: ReturnType<typeof setTimeout>;
+
+  readonly user = signal<UserProfile | null>(null);
+  readonly isAuthenticated = computed(() => !!this.user());
+  readonly isAdmin = computed(() => this.user()?.role === 'superadmin');
+
+  token(): string | null {
+    return this.accessToken;
+  }
+
+  private apply(res: SessionResponse) {
+    this.accessToken = res.accessToken;
+    this.user.set(res.user);
+    this.i18n.set(res.user.language);
+    clearTimeout(this.expiryTimer);
+    // Refresh silently one minute before expiry.
+    this.expiryTimer = setTimeout(() => this.refresh().subscribe({ error: () => undefined }), Math.max(10, res.expiresIn - 60) * 1000);
+  }
+
+  /** Called once on start-up to restore the session from the refresh cookie. */
+  async restore(): Promise<void> {
+    try {
+      await firstValueFrom(this.refresh());
+    } catch {
+      this.clear();
+    }
+  }
+
+  refresh(): Observable<string> {
+    this.refresh$ ??= this.http.post<SessionResponse>('/api/auth/refresh', {}, { withCredentials: true }).pipe(
+      tap((r) => this.apply(r)),
+      map((r) => r.accessToken),
+      finalize(() => (this.refresh$ = null)),
+      shareReplay(1),
+    );
+    return this.refresh$;
+  }
+
+  login(email: string, password: string): Observable<SessionResponse | MfaChallenge> {
+    return this.http
+      .post<SessionResponse | MfaChallenge>('/api/auth/login', { email, password }, { withCredentials: true })
+      .pipe(tap((r) => 'accessToken' in r && this.apply(r)));
+  }
+
+  loginMfa(mfaToken: string, code: string): Observable<SessionResponse> {
+    return this.http.post<SessionResponse>('/api/auth/login/mfa', { mfaToken, code }, { withCredentials: true }).pipe(tap((r) => this.apply(r)));
+  }
+
+  register(data: { email: string; password: string; name: string; language: 'es' | 'en'; acceptTerms: boolean }) {
+    return this.http.post<SessionResponse>('/api/auth/register', data, { withCredentials: true }).pipe(tap((r) => this.apply(r)));
+  }
+
+  patchUser(patch: Partial<UserProfile>) {
+    const u = this.user();
+    if (u) this.user.set({ ...u, ...patch });
+  }
+
+  async logout(everywhere = false): Promise<void> {
+    try {
+      await firstValueFrom(
+        everywhere
+          ? this.http.post('/api/auth/logout-all', {}, { withCredentials: true })
+          : this.http.post('/api/auth/logout', {}, { withCredentials: true }),
+      );
+    } catch {
+      /* ignore */
+    }
+    this.clear();
+    await this.router.navigateByUrl('/login');
+  }
+
+  clear() {
+    this.accessToken = null;
+    clearTimeout(this.expiryTimer);
+    this.user.set(null);
+  }
+}
+
+export function errorCode(err: unknown): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) return 'NETWORK';
+    if (err.status === 429 && err.error?.message !== 'ACCOUNT_LOCKED') return 'TOO_MANY_REQUESTS';
+    const msg = err.error?.message;
+    return Array.isArray(msg) ? String(msg[0]) : String(msg ?? '');
+  }
+  return '';
+}

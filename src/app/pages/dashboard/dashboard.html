@@ -1,0 +1,198 @@
+<header class="head rise">
+  <div>
+    <span class="eyebrow">{{ 'dashboard.overview' | t }}</span>
+    <h1 class="page-title">{{ 'dashboard.hello' | t: { name: firstName() } }}</h1>
+  </div>
+  <app-period-picker />
+</header>
+
+@if (loading() && !data()) {
+  <div class="grid">
+    @for (i of [1, 2, 3, 4]; track i) { <div class="card kpi"><div class="skeleton" style="height: 92px"></div></div> }
+    <div class="card span-8"><div class="skeleton" style="height: 300px"></div></div>
+    <div class="card span-4"><div class="skeleton" style="height: 300px"></div></div>
+  </div>
+} @else if (data(); as d) {
+  <div class="grid" [class.dim]="loading()">
+    <!-- ===================== KPIs ===================== -->
+    @if (kpis(); as k) {
+      <article class="card kpi hero-kpi rise">
+        <div class="kpi-top">
+          <span class="kpi-icon gold"><app-icon name="wallet" [size]="18" /></span>
+          <span class="eyebrow">{{ 'dashboard.net' | t }}</span>
+        </div>
+        <div class="kpi-value num" [class.gold-text]="k.net.value >= 0" [class.neg]="k.net.value < 0">{{ k.net.value | money: 'sign' }}</div>
+        <div class="kpi-foot">
+          @if (d.previous.count) {
+            <span class="delta" [class.up]="k.net.value >= d.previous.net" [class.down]="k.net.value < d.previous.net">
+              <app-icon [name]="k.net.value >= d.previous.net ? 'trending-up' : 'trending-down'" [size]="13" />
+              {{ k.net.value - d.previous.net | money: 'sign' }}
+            </span>
+            <span class="muted">{{ 'period.vsPrev' | t }}</span>
+          } @else {
+            <span class="muted">{{ 'dashboard.movements' | t: { n: d.totals.count } }}</span>
+          }
+        </div>
+      </article>
+
+      <article class="card kpi rise" style="animation-delay: .05s">
+        <div class="kpi-top">
+          <span class="kpi-icon green"><app-icon name="arrow-down-left" [size]="18" /></span>
+          <span class="eyebrow">{{ 'dashboard.income' | t }}</span>
+        </div>
+        <div class="kpi-value num">{{ k.income.value | money }}</div>
+        <div class="kpi-foot">
+          @if (k.income.delta !== null) {
+            <span class="delta" [class.up]="k.income.delta >= 0" [class.down]="k.income.delta < 0">
+              <app-icon [name]="k.income.delta >= 0 ? 'arrow-up' : 'arrow-down'" [size]="12" /> {{ k.income.delta }}%
+            </span>
+            <span class="muted">{{ 'period.vsPrev' | t }}</span>
+          }
+        </div>
+      </article>
+
+      <article class="card kpi rise" style="animation-delay: .1s">
+        <div class="kpi-top">
+          <span class="kpi-icon pink"><app-icon name="arrow-up-right" [size]="18" /></span>
+          <span class="eyebrow">{{ 'dashboard.expenses' | t }}</span>
+        </div>
+        <div class="kpi-value num">{{ k.expenses.value | money }}</div>
+        <div class="kpi-foot">
+          @if (k.expenses.delta !== null) {
+            <!-- less spending is good -->
+            <span class="delta" [class.up]="k.expenses.delta <= 0" [class.down]="k.expenses.delta > 0">
+              <app-icon [name]="k.expenses.delta >= 0 ? 'arrow-up' : 'arrow-down'" [size]="12" /> {{ k.expenses.delta }}%
+            </span>
+          }
+          <span class="muted">{{ 'dashboard.avgDaily' | t }}: {{ d.totals.avgDailySpend | money }}</span>
+        </div>
+      </article>
+
+      <article class="card kpi savings rise" style="animation-delay: .15s">
+        <div>
+          <div class="kpi-top">
+            <span class="kpi-icon cyan"><app-icon name="piggy-bank" [size]="18" /></span>
+            <span class="eyebrow">{{ 'dashboard.savingsRate' | t }}</span>
+          </div>
+          <div class="kpi-value num">{{ k.savings.value }}<small>%</small></div>
+          <div class="kpi-foot">
+            @if (k.savings.delta !== null) {
+              <span class="delta" [class.up]="k.savings.delta >= 0" [class.down]="k.savings.delta < 0">{{ k.savings.delta > 0 ? '+' : '' }}{{ k.savings.delta }} pp</span>
+            }
+            <span class="muted">{{ 'dashboard.movements' | t: { n: d.totals.count } }}</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 80 80" class="mini-ring" aria-hidden="true">
+          <defs>
+            <linearGradient id="sv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ee7ff" /><stop offset="1" stop-color="#8b7bff" /></linearGradient>
+          </defs>
+          <circle cx="40" cy="40" r="32" class="track" />
+          <circle cx="40" cy="40" r="32" class="value" [style.stroke-dashoffset]="savingsDash()" />
+        </svg>
+      </article>
+    }
+
+    @if (!d.totals.count) {
+      <div class="card span-12 empty">
+        <app-icon name="receipt" [size]="34" />
+        <p>{{ 'dashboard.noData' | t }}</p>
+      </div>
+    } @else {
+      <!-- ===================== Monthly ===================== -->
+      <section class="card span-8 fill-card rise" style="animation-delay: .2s">
+        <div class="card-head">
+          <div>
+            <h2>{{ 'dashboard.monthly' | t }}</h2>
+            <span class="sub">{{ 'dashboard.monthlySub' | t }}</span>
+          </div>
+          <div class="legend">
+            <span><i style="background: var(--green)"></i>{{ 'dashboard.income' | t }}</span>
+            <span><i style="background: var(--pink)"></i>{{ 'dashboard.expenses' | t }}</span>
+            <span><i style="background: var(--gold)"></i>{{ 'dashboard.net' | t }}</span>
+          </div>
+        </div>
+        <app-chart [config]="monthlyChart()" height="fill" [label]="'dashboard.monthly' | t" />
+      </section>
+
+      <!-- ===================== Categories donut ===================== -->
+      <section class="card span-4 rise" style="animation-delay: .25s">
+        <div class="card-head">
+          <h2>{{ (catMode() === 'expense' ? 'dashboard.byCategory' : 'dashboard.incomeByCategory') | t }}</h2>
+          <div class="segmented small">
+            <button [class.active]="catMode() === 'expense'" (click)="catMode.set('expense')">{{ 'tx.expense' | t }}</button>
+            <button [class.active]="catMode() === 'income'" (click)="catMode.set('income')">{{ 'tx.income' | t }}</button>
+          </div>
+        </div>
+        <div class="donut">
+          <app-chart [config]="donutChart()" [height]="210" />
+          <div class="donut-center">
+            <span class="eyebrow">Total</span>
+            <strong class="num">{{ catTotal() | money: 'compact' }}</strong>
+          </div>
+        </div>
+        <ul class="cat-legend">
+          @for (c of catList().slice(0, 6); track c.key) {
+            <li>
+              <a [routerLink]="['/transactions']" [queryParams]="{ categoryId: c.categoryId }">
+                <span class="dot" [style.color]="c.color" [style.background]="c.color"></span>
+                <span class="name">{{ c | catName }}</span>
+                <span class="muted num">{{ c.share }}%</span>
+                <strong class="num">{{ c.total | money: 'compact' }}</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- ===================== Cash flow ===================== -->
+      <section class="card span-7 fill-card rise" style="animation-delay: .3s">
+        <div class="card-head">
+          <h2>{{ 'dashboard.cashflow' | t }}</h2>
+          <span class="chip num" [class.pos]="d.totals.net >= 0" [class.neg]="d.totals.net < 0">{{ d.totals.net | money: 'sign' }}</span>
+        </div>
+        <app-chart [config]="cashflowChart()" height="fill" [label]="'dashboard.cashflow' | t" />
+      </section>
+
+      <!-- ===================== Top merchants ===================== -->
+      <section class="card span-5 rise" style="animation-delay: .35s">
+        <div class="card-head"><h2>{{ 'dashboard.topMerchants' | t }}</h2></div>
+        <ul class="merchants">
+          @for (m of d.topMerchants.slice(0, 6); track m.name; let i = $index) {
+            <li>
+              <span class="rank num">{{ i + 1 }}</span>
+              <div class="grow">
+                <div class="m-top">
+                  <span class="m-name">{{ m.name }}</span>
+                  <strong class="num">{{ m.total | money }}</strong>
+                </div>
+                <div class="progress">
+                  <span [style.width.%]="(m.total / merchantMax()) * 100" [style.background]="'linear-gradient(90deg,' + (cats.byId().get(m.categoryId ?? '')?.color ?? '#8b7bff') + ', rgba(255,255,255,.25))'"></span>
+                </div>
+                <span class="muted small">{{ 'dashboard.times' | t: { n: m.count } }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- ===================== Category breakdown ===================== -->
+      <section class="card span-6 rise" style="animation-delay: .4s">
+        <div class="card-head"><h2>{{ 'dashboard.largest' | t }}</h2></div>
+        @for (t of d.largestExpenses; track t.id) {
+          <app-tx-row [tx]="t" />
+        }
+      </section>
+
+      <!-- ===================== Recent ===================== -->
+      <section class="card span-6 rise" style="animation-delay: .45s">
+        <div class="card-head">
+          <h2>{{ 'dashboard.recent' | t }}</h2>
+          <a routerLink="/transactions" class="btn btn-sm">{{ 'dashboard.seeAll' | t }} <app-icon name="chevron-right" [size]="14" /></a>
+        </div>
+        @for (t of d.recent; track t.id) {
+          <app-tx-row [tx]="t" />
+        }
+      </section>
+    }
+  </div>
+}

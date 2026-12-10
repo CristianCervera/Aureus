@@ -1,0 +1,106 @@
+<header class="head rise">
+  <div>
+    <span class="eyebrow">{{ 'tx.results' | t: { n: total() } }}</span>
+    <h1 class="page-title">{{ 'tx.title' | t }}</h1>
+  </div>
+  <app-period-picker />
+</header>
+
+<section class="filters card rise">
+  <div class="search">
+    <app-icon name="search" [size]="17" />
+    <input class="input" type="search" [placeholder]="'tx.search' | t" (input)="onSearch($any($event.target).value)" [attr.aria-label]="'tx.search' | t" />
+  </div>
+  <select class="input" [ngModel]="categoryId()" (ngModelChange)="setFilter(categoryId, $event)" [attr.aria-label]="'tx.category' | t">
+    <option value="">{{ 'tx.allCategories' | t }}</option>
+    @for (c of cats.list(); track c.id) {
+      <option [value]="c.id">{{ c | catName }}</option>
+    }
+  </select>
+  <div class="segmented">
+    <button [class.active]="type() === ''" (click)="setFilter(type, '')">{{ 'tx.all' | t }}</button>
+    <button [class.active]="type() === 'income'" (click)="setFilter(type, 'income')">{{ 'tx.income' | t }}</button>
+    <button [class.active]="type() === 'expense'" (click)="setFilter(type, 'expense')">{{ 'tx.expense' | t }}</button>
+  </div>
+  <select class="input sort" [ngModel]="sort()" (ngModelChange)="setFilter(sort, $event)" aria-label="Sort">
+    <option value="-date">{{ 'tx.newest' | t }}</option>
+    <option value="date">{{ 'tx.oldest' | t }}</option>
+    <option value="amount">{{ 'tx.highest' | t }}</option>
+    <option value="-amount">{{ 'tx.lowest' | t }}</option>
+  </select>
+</section>
+
+<section class="card list rise" style="animation-delay: .05s" [class.dim]="loading()">
+  @if (!items().length && !loading()) {
+    <div class="empty"><app-icon name="receipt" [size]="30" /><p>{{ 'dashboard.noData' | t }}</p></div>
+  }
+  @for (t of items(); track t.id) {
+    <button class="row" (click)="open(t)">
+      <span class="cat-badge" [style.background]="(cat(t.categoryId)?.color ?? '#9ca3af') + '22'" [style.color]="cat(t.categoryId)?.color ?? '#9ca3af'">
+        <app-icon [name]="cat(t.categoryId)?.icon ?? 'tag'" [size]="18" />
+      </span>
+      <span class="date num">{{ t.date | fdate: 'short' }}</span>
+      <span class="desc">
+        <span class="title">{{ t.description }}</span>
+        <span class="meta">
+          <span class="date-m">{{ t.date | fdate }} · </span>{{ cat(t.categoryId) | catName }}
+          @if (t.manualCategory) { <app-icon name="check" [size]="12" /> }
+        </span>
+      </span>
+      <span class="chip cat-chip"><span class="dot" [style.color]="cat(t.categoryId)?.color" [style.background]="cat(t.categoryId)?.color"></span>{{ cat(t.categoryId) | catName }}</span>
+      <span class="amount num" [class.pos]="t.amountCents > 0">{{ t.amountCents | money: 'sign' }}</span>
+    </button>
+  }
+</section>
+
+@if (pages() > 1) {
+  <nav class="pager">
+    <button class="btn btn-sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)"><app-icon name="chevron-left" [size]="15" /> {{ 'tx.prev' | t }}</button>
+    <span class="muted">{{ 'tx.page' | t: { p: page(), t: pages() } }}</span>
+    <button class="btn btn-sm" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">{{ 'tx.next' | t }} <app-icon name="chevron-right" [size]="15" /></button>
+  </nav>
+}
+
+@if (editing(); as tx) {
+  <div class="backdrop" (click)="editing.set(null)">
+    <div class="dialog glass glass-strong" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="d-head">
+        <div>
+          <span class="eyebrow">{{ tx.date | fdate }}</span>
+          <h2>{{ tx.description }}</h2>
+        </div>
+        <strong class="num big" [class.pos]="tx.amountCents > 0">{{ tx.amountCents | money: 'sign' }}</strong>
+      </div>
+
+      <div class="field">
+        <label>{{ 'tx.changeCategory' | t }}</label>
+        <div class="cat-grid">
+          @for (c of editOptions(); track c.id) {
+            <button type="button" class="cat-opt" [class.sel]="editCategory === c.id" (click)="editCategory = c.id" [style.--c]="c.color">
+              <app-icon [name]="c.icon" [size]="16" />
+              <span>{{ c | catName }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" [(ngModel)]="editLearn" />
+        <span>{{ 'tx.learnRule' | t }}</span>
+      </label>
+      @if (editLearn) {
+        <div class="field" style="margin-top: 10px">
+          <input class="input" [(ngModel)]="editPattern" maxlength="80" />
+        </div>
+        <label class="check"><input type="checkbox" [(ngModel)]="editApply" /><span>{{ 'tx.applyAll' | t }}</span></label>
+      }
+
+      <div class="d-actions">
+        <button class="btn btn-danger btn-sm" (click)="remove(tx)"><app-icon name="trash" [size]="15" /> {{ 'tx.delete' | t }}</button>
+        <span class="grow"></span>
+        <button class="btn" (click)="editing.set(null)">{{ 'tx.cancel' | t }}</button>
+        <button class="btn btn-primary" [disabled]="saving() || !editCategory" (click)="save()">{{ 'tx.save' | t }}</button>
+      </div>
+    </div>
+  </div>
+}
