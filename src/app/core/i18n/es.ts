@@ -73,6 +73,12 @@ export const es = {
     data: 'Tus datos', export: 'Descargar mis datos (JSON)', deleteAccount: 'Eliminar mi cuenta',
     deleteText: 'Se borrarán de forma irreversible tu cuenta, tus movimientos y tu clave de cifrado.',
     deleteConfirm: 'Confirma con tu contraseña', deleteButton: 'Eliminar definitivamente', language: 'Idioma de la aplicación',
+    wrongPassword: 'Contraseña incorrecta.', purgeTitle: 'Borrar mis movimientos', purgeText: 'Elimina movimientos importados sin cerrar tu cuenta. Tus categorías y reglas se conservan.',
+    purgeButton: 'Borrar datos', purgeRange: 'Un intervalo', purgeAll: 'Todos', from: 'Desde', to: 'Hasta',
+    purgeAllWarn: 'Se borrarán todos tus movimientos e importaciones. Tendrás que volver a subir al menos 3 meses.',
+    purgeConfirmAll: '¿Borrar TODOS tus movimientos? Esta acción no se puede deshacer.',
+    purgeConfirmRange: '¿Borrar los movimientos del {{from}} al {{to}}? Esta acción no se puede deshacer.',
+    purgeDone: '{{n}} movimientos borrados', purgeNone: 'No había movimientos en ese intervalo',
   },
   admin: {
     title: 'Administración', overview: 'Resumen', users: 'Usuarios', categories: 'Categorías y reglas', audit: 'Auditoría',
@@ -92,7 +98,7 @@ export const es = {
   categoryType: { income: 'Ingreso', expense: 'Gasto' },
   common: { loading: 'Cargando…', error: 'Algo ha ido mal. Inténtalo de nuevo.', confirm: 'Confirmar', close: 'Cerrar', yes: 'Sí', no: 'No' },
   errors: {
-    INVALID_CREDENTIALS: 'Email o contraseña incorrectos.', ACCOUNT_LOCKED: 'Demasiados intentos. Cuenta bloqueada temporalmente (15 min).',
+    INVALID_RANGE: 'La fecha de inicio debe ser anterior a la de fin.', INVALID_CREDENTIALS: 'Email o contraseña incorrectos.', ACCOUNT_LOCKED: 'Demasiados intentos. Cuenta bloqueada temporalmente (15 min).',
     ACCOUNT_DISABLED: 'Tu cuenta está deshabilitada. Contacta con el administrador.', EMAIL_TAKEN: 'Ya existe una cuenta con ese email.',
     PASSWORD_WEAK: 'La contraseña no cumple los requisitos.', EMAIL_INVALID: 'Email no válido.', NAME_INVALID: 'Nombre no válido.',
     TERMS_REQUIRED: 'Debes aceptar las condiciones.', MFA_INVALID: 'Código incorrecto.', MFA_EXPIRED: 'La verificación ha caducado. Vuelve a iniciar sesión.',

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { AuthService, errorCode } from '../../core/auth.service';
 import { CategoriesStore } from '../../core/categories.store';
@@ -27,6 +28,7 @@ export class Settings {
   private readonly toasts = inject(Toasts);
   private readonly confirm = inject(Confirm);
   protected readonly cats = inject(CategoriesStore);
+  private readonly router = inject(Router);
 
   protected name = this.auth.user()?.name ?? '';
   protected readonly rules = signal<UserRule[]>([]);
@@ -46,13 +48,23 @@ export class Settings {
   protected delPw = '';
   protected delCode = '';
 
+  // delete transactions (keeps the account)
+  protected readonly purging = signal(false);
+  protected readonly purgeBusy = signal(false);
+  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected purge = this.emptyPurge();
+
 
   constructor() {
     this.cats.load();
     this.loadRules();
   }
 
-  private fail = (e: unknown) => this.toasts.show(this.i18n.error(errorCode(e)), 'error');
+  private fail = (e: unknown) => {
+    const code = errorCode(e);
+    // Here only the password is asked, so "wrong e-mail or password" would mislead.
+    this.toasts.show(code === 'INVALID_CREDENTIALS' ? this.i18n.t('settings.wrongPassword') : this.i18n.error(code), 'error');
+  };
 
   loadRules() {
     this.api.myRules().subscribe((r) => this.rules.set(r));
@@ -137,6 +149,52 @@ export class Settings {
       },
       error: this.fail,
     });
+  }
+
+  private emptyPurge() {
+    return { scope: 'range' as 'range' | 'all', from: '', to: '', password: '', code: '' };
+  }
+
+  cancelPurge() {
+    this.purging.set(false);
+    this.purge = this.emptyPurge();
+  }
+
+  purgeReady() {
+    if (this.purgeBusy() || !this.purge.password) return false;
+    if (this.auth.user()?.totpEnabled && this.purge.code.length !== 6) return false;
+    return this.purge.scope === 'all' || (!!this.purge.from && !!this.purge.to && this.purge.from <= this.purge.to);
+  }
+
+  async deleteData() {
+    const p = this.purge;
+    const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(this.i18n.locale(), { timeZone: 'UTC' });
+    const question =
+      p.scope === 'all'
+        ? this.i18n.t('settings.purgeConfirmAll')
+        : this.i18n.t('settings.purgeConfirmRange', { from: fmt(p.from), to: fmt(p.to) });
+    if (!(await this.confirm.ask(question))) return;
+    this.purgeBusy.set(true);
+    this.api
+      .deleteData({
+        scope: p.scope,
+        ...(p.scope === 'range' ? { from: p.from, to: p.to } : {}),
+        password: p.password,
+        ...(p.code ? { code: p.code } : {}),
+      })
+      .subscribe({
+        next: ({ deleted, onboarding }) => {
+          this.purgeBusy.set(false);
+          this.cancelPurge();
+          this.toasts.show(deleted ? this.i18n.t('settings.purgeDone', { n: deleted }) : this.i18n.t('settings.purgeNone'));
+          this.auth.patchUser({ onboardingCompleted: onboarding.completed });
+          if (!onboarding.completed && !this.auth.isAdmin()) this.router.navigateByUrl('/onboarding');
+        },
+        error: (e) => {
+          this.purgeBusy.set(false);
+          this.fail(e);
+        },
+      });
   }
 
   deleteAccount() {

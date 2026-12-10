@@ -75,6 +75,12 @@ export const en: Dict = {
     data: 'Your data', export: 'Download my data (JSON)', deleteAccount: 'Delete my account',
     deleteText: 'Your account, transactions and encryption key will be permanently erased.',
     deleteConfirm: 'Confirm with your password', deleteButton: 'Delete permanently', language: 'App language',
+    wrongPassword: 'Wrong password.', purgeTitle: 'Delete my transactions', purgeText: 'Removes imported transactions without closing your account. Your categories and rules are kept.',
+    purgeButton: 'Delete data', purgeRange: 'A date range', purgeAll: 'All', from: 'From', to: 'To',
+    purgeAllWarn: 'All your transactions and imports will be deleted. You will need to upload at least 3 months again.',
+    purgeConfirmAll: 'Delete ALL your transactions? This cannot be undone.',
+    purgeConfirmRange: 'Delete the transactions from {{from}} to {{to}}? This cannot be undone.',
+    purgeDone: '{{n}} transactions deleted', purgeNone: 'There were no transactions in that range',
   },
   admin: {
     title: 'Administration', overview: 'Overview', users: 'Users', categories: 'Categories & rules', audit: 'Audit log',
@@ -94,7 +100,7 @@ export const en: Dict = {
   categoryType: { income: 'Income', expense: 'Expense' },
   common: { loading: 'Loading…', error: 'Something went wrong. Please try again.', confirm: 'Confirm', close: 'Close', yes: 'Yes', no: 'No' },
   errors: {
-    INVALID_CREDENTIALS: 'Wrong email or password.', ACCOUNT_LOCKED: 'Too many attempts. Account temporarily locked (15 min).',
+    INVALID_RANGE: 'The start date must be before the end date.', INVALID_CREDENTIALS: 'Wrong email or password.', ACCOUNT_LOCKED: 'Too many attempts. Account temporarily locked (15 min).',
     ACCOUNT_DISABLED: 'Your account is disabled. Contact the administrator.', EMAIL_TAKEN: 'An account with that email already exists.',
     PASSWORD_WEAK: 'The password does not meet the requirements.', EMAIL_INVALID: 'Invalid email.', NAME_INVALID: 'Invalid name.',
     TERMS_REQUIRED: 'You must accept the terms.', MFA_INVALID: 'Wrong code.', MFA_EXPIRED: 'Verification expired. Please sign in again.',

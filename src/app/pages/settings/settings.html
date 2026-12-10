@@ -41,6 +41,45 @@
       <div class="card-head"><h2><app-icon name="download" [size]="17" /> {{ 'settings.data' | t }}</h2></div>
       <button class="btn" (click)="exportData()"><app-icon name="download" [size]="16" /> {{ 'settings.export' | t }}</button>
       <hr />
+      <h3 class="danger-title">{{ 'settings.purgeTitle' | t }}</h3>
+      <p class="muted small">{{ 'settings.purgeText' | t }}</p>
+      @if (!purging()) {
+        <button class="btn btn-danger" (click)="purging.set(true)"><app-icon name="trash" [size]="16" /> {{ 'settings.purgeButton' | t }}</button>
+      } @else {
+        <div class="segmented purge-scope">
+          <button [class.active]="purge.scope === 'range'" (click)="purge.scope = 'range'">{{ 'settings.purgeRange' | t }}</button>
+          <button [class.active]="purge.scope === 'all'" (click)="purge.scope = 'all'">{{ 'settings.purgeAll' | t }}</button>
+        </div>
+        @if (purge.scope === 'range') {
+          <div class="date-row">
+            <div class="field">
+              <label for="p-from">{{ 'settings.from' | t }}</label>
+              <input id="p-from" class="input" type="date" [(ngModel)]="purge.from" [max]="purge.to || today" />
+            </div>
+            <div class="field">
+              <label for="p-to">{{ 'settings.to' | t }}</label>
+              <input id="p-to" class="input" type="date" [(ngModel)]="purge.to" [min]="purge.from" [max]="today" />
+            </div>
+          </div>
+        } @else {
+          <p class="alert">{{ 'settings.purgeAllWarn' | t }}</p>
+        }
+        <div class="field">
+          <label for="p-pw">{{ 'settings.deleteConfirm' | t }}</label>
+          <input id="p-pw" class="input" type="password" [(ngModel)]="purge.password" autocomplete="current-password" />
+        </div>
+        @if (auth.user()?.totpEnabled) {
+          <div class="field">
+            <label for="p-code">{{ 'settings.mfaCode' | t }}</label>
+            <input id="p-code" class="input otp-input" [(ngModel)]="purge.code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+          </div>
+        }
+        <div class="row-actions">
+          <button class="btn" (click)="cancelPurge()">{{ 'tx.cancel' | t }}</button>
+          <button class="btn btn-danger" [disabled]="!purgeReady()" (click)="deleteData()">{{ 'settings.purgeButton' | t }}</button>
+        </div>
+      }
+      <hr />
       <h3 class="danger-title">{{ 'settings.deleteAccount' | t }}</h3>
       <p class="muted small">{{ 'settings.deleteText' | t }}</p>
       @if (!deleting()) {

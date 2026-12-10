@@ -62,6 +62,9 @@ export class Api {
   exportData() {
     return this.http.get<unknown>('/api/me/export');
   }
+  deleteData(body: { scope: 'all' | 'range'; from?: string; to?: string; password: string; code?: string }) {
+    return this.http.post<{ deleted: number; onboarding: OnboardingStatus }>('/api/me/data/delete', body);
+  }
   deleteAccount(body: { password: string; code?: string }) {
     return this.http.delete<void>('/api/me', { body, withCredentials: true });
   }
