@@ -9,6 +9,7 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { UserRule } from '../../core/models';
 import { Toasts } from '../../core/toast.service';
+import { Pwa } from '../../core/pwa.service';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { LangSwitch } from '../../shared/lang-switch';
@@ -29,6 +30,7 @@ export class Settings {
   private readonly confirm = inject(Confirm);
   protected readonly cats = inject(CategoriesStore);
   private readonly router = inject(Router);
+  protected readonly pwa = inject(Pwa);
 
   protected name = this.auth.user()?.name ?? '';
   protected readonly rules = signal<UserRule[]>([]);

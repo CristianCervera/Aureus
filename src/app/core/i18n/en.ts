@@ -97,6 +97,15 @@ export const en: Dict = {
     action: 'Action', when: 'When', actor: 'Actor', details: 'Details', filterAction: 'Filter by action (e.g. auth.)',
     mfaRequired: 'For security reasons you must enable two-step verification to use the admin area.', goSettings: 'Go to Settings',
   },
+  pwa: {
+    title: 'App on your device', install: 'Install app', installed: 'Installed',
+    text: 'Install Aureus to open it from your home screen or desktop, full screen, like any other app.',
+    installedText: 'You are using Aureus as an installed app. It updates itself when a new version is out.',
+    ios1: 'Tap Safari’s Share button (the square with the arrow pointing up).',
+    ios2: 'Choose “Add to Home Screen”.', ios3: 'Tap “Add”.',
+    browserMenu: 'If your browser shows no button, look in its menu for “Install app” or “Add to Home Screen”.',
+    updateReady: 'A new version of Aureus is available. Reload now?',
+  },
   categoryType: { income: 'Income', expense: 'Expense' },
   common: { loading: 'Loading…', error: 'Something went wrong. Please try again.', confirm: 'Confirm', close: 'Close', yes: 'Yes', no: 'No' },
   errors: {

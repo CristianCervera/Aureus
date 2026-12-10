@@ -156,6 +156,28 @@
       <button class="btn btn-primary" [disabled]="pwBusy() || !pw.current || !newPasswordValid()" (click)="changePassword()">{{ 'settings.changePassword' | t }}</button>
     </section>
 
+    <section class="card rise" style="animation-delay: .1s">
+      <div class="card-head">
+        <h2><app-icon name="download" [size]="17" /> {{ 'pwa.title' | t }}</h2>
+        @if (pwa.installed()) { <span class="chip on">{{ 'pwa.installed' | t }}</span> }
+      </div>
+      @if (pwa.installed()) {
+        <p class="muted small">{{ 'pwa.installedText' | t }}</p>
+      } @else if (pwa.canInstall()) {
+        <p class="muted small">{{ 'pwa.text' | t }}</p>
+        <button class="btn btn-primary" (click)="pwa.install()"><app-icon name="download" [size]="16" /> {{ 'pwa.install' | t }}</button>
+      } @else if (pwa.iosManual()) {
+        <p class="muted small">{{ 'pwa.text' | t }}</p>
+        <ol class="steps">
+          <li>{{ 'pwa.ios1' | t }}</li>
+          <li>{{ 'pwa.ios2' | t }}</li>
+          <li>{{ 'pwa.ios3' | t }}</li>
+        </ol>
+      } @else {
+        <p class="muted small">{{ 'pwa.text' | t }} {{ 'pwa.browserMenu' | t }}</p>
+      }
+    </section>
+
     <section class="card rise" style="animation-delay: .12s">
       <div class="card-head"><h2><app-icon name="smartphone" [size]="17" /> {{ 'settings.sessions' | t }}</h2></div>
       <p class="muted small">{{ 'settings.logoutAllText' | t }}</p>

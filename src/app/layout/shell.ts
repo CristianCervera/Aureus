@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { Pwa } from '../core/pwa.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { Icon } from '../shared/icon';
 import { LangSwitch } from '../shared/lang-switch';
@@ -28,6 +29,9 @@ interface NavItem {
         }
       </nav>
       <div class="spacer"></div>
+      @if (pwa.canInstall()) {
+        <button class="btn install" (click)="pwa.install()"><app-icon name="download" [size]="16" /> {{ 'pwa.install' | t }}</button>
+      }
       <div class="secure">
         <app-icon name="shield-check" [size]="16" />
         <span>AES-256 · 2FA</span>
@@ -47,6 +51,11 @@ interface NavItem {
     <header class="mobile-top glass">
       <app-logo [withText]="true" />
       <div class="right">
+        @if (pwa.canInstall()) {
+          <button class="btn btn-ghost btn-icon btn-sm" (click)="pwa.install()" [attr.aria-label]="'pwa.install' | t" [title]="'pwa.install' | t">
+            <app-icon name="download" [size]="18" />
+          </button>
+        }
         <app-lang-switch />
         <a routerLink="/settings" class="avatar sm" aria-label="Settings">{{ initials() }}</a>
       </div>
@@ -73,6 +82,7 @@ interface NavItem {
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  protected readonly pwa = inject(Pwa);
 
   protected readonly nav = computed<NavItem[]>(() => [
     { path: '/dashboard', icon: 'dashboard', label: 'nav.dashboard' },

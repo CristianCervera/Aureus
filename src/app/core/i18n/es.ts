@@ -95,6 +95,15 @@ export const es = {
     action: 'Acción', when: 'Cuándo', actor: 'Actor', details: 'Detalles', filterAction: 'Filtrar por acción (p. ej. auth.)',
     mfaRequired: 'Por seguridad, debes activar la verificación en dos pasos para usar la administración.', goSettings: 'Ir a Ajustes',
   },
+  pwa: {
+    title: 'App en tu dispositivo', install: 'Instalar app', installed: 'Instalada',
+    text: 'Instala Aureus para abrirla desde tu pantalla de inicio o el escritorio, a pantalla completa y como una app más.',
+    installedText: 'Estás usando Aureus como app instalada. Se actualiza sola cuando hay una versión nueva.',
+    ios1: 'Pulsa el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).',
+    ios2: 'Elige «Añadir a pantalla de inicio».', ios3: 'Pulsa «Añadir».',
+    browserMenu: 'Si tu navegador no muestra un botón, búscalo en su menú como «Instalar app» o «Añadir a pantalla de inicio».',
+    updateReady: 'Hay una nueva versión de Aureus. ¿Recargar ahora?',
+  },
   categoryType: { income: 'Ingreso', expense: 'Gasto' },
   common: { loading: 'Cargando…', error: 'Algo ha ido mal. Inténtalo de nuevo.', confirm: 'Confirmar', close: 'Cerrar', yes: 'Sí', no: 'No' },
   errors: {

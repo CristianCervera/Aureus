@@ -8,6 +8,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .danger-title { margin: 0 0 6px; font-size: 14px; color: #ffb3bd; }
 .purge-scope { margin-bottom: 14px; }
 .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: var(--text-2, rgba(232, 236, 255, 0.8)); }
 .row-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .chip.on { color: var(--green); border-color: rgba(62, 232, 163, 0.35); background: rgba(62, 232, 163, 0.1); }
 .qr-wrap {
