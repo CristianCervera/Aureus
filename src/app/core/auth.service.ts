@@ -95,12 +95,24 @@ export class AuthService {
   }
 }
 
+/** Turns any HTTP failure into a code the UI can explain; never an empty string for HTTP errors. */
 export function errorCode(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0) return 'NETWORK';
     if (err.status === 429 && err.error?.message !== 'ACCOUNT_LOCKED') return 'TOO_MANY_REQUESTS';
+    if (err.status === 413) return 'FILE_TOO_LARGE';
+    // Gateways (Render waking the instance, a restart, a timeout) answer without our JSON body.
+    if (err.status === 502 || err.status === 503 || err.status === 504) return 'SERVER_UNAVAILABLE';
+    if (err.status >= 500) return 'INTERNAL_ERROR';
     const msg = err.error?.message;
-    return Array.isArray(msg) ? String(msg[0]) : String(msg ?? '');
+    const code = Array.isArray(msg) ? String(msg[0]) : typeof msg === 'string' ? msg : '';
+    return /^[A-Z][A-Z0-9_]+$/.test(code) ? code : `HTTP_${err.status}`;
   }
   return '';
+}
+
+/** The reference the API attaches to unexpected errors, to quote when reporting them. */
+export function errorRef(err: unknown): string | undefined {
+  const ref = err instanceof HttpErrorResponse ? err.error?.ref : undefined;
+  return typeof ref === 'string' && /^[0-9A-F]{8}$/.test(ref) ? ref : undefined;
 }

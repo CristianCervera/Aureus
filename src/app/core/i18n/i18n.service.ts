@@ -44,6 +44,8 @@ export class I18n {
   /** Translates a backend error code. */
   error(code: string | undefined): string {
     if (code && (this.dict().errors as Record<string, string>)[code]) return this.t(`errors.${code}`);
+    const http = code?.match(/^HTTP_(\d{3})$/);
+    if (http) return this.t('errors.HTTP', { status: http[1] });
     return this.t('common.error');
   }
 }
