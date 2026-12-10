@@ -207,6 +207,8 @@
 
     span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+    app-icon { height: 34px; display: grid; place-items: center; }
+
     &.active {
       color: var(--ink);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
