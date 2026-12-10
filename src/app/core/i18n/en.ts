@@ -35,6 +35,7 @@ export const en: Dict = {
     uploading: 'Processing and encrypting…', success: '{{imported}} transactions imported',
     duplicates: '{{n}} duplicates skipped', period: 'Period {{from}} → {{to}}',
     retry: 'Retry', ref: 'Reference code: {{ref}}', alreadyTried: 'You already tried this file and it failed for the same reason. See the tip below.',
+    detail: 'Detail: {{detail}}',
     busy: 'This file is already uploading.',
     hint: {
       NO_TRANSACTIONS: 'Check that it is the account transactions statement (not a receipt or a summary). If your bank can export to Excel, try that format.',
@@ -46,8 +47,11 @@ export const en: Dict = {
       FILE_ALREADY_IMPORTED: 'To replace it, first delete that import under Import.',
       TOO_MANY_ROWS: 'Split the statement into shorter periods.',
       FILE_TOO_LARGE: 'Split the statement into shorter periods or export it to Excel, which is smaller.',
-      INTERNAL_ERROR: 'It is not the file’s fault. Retry in a moment; if it happens again, quote the reference code.',
+    INTERNAL_ERROR: 'It is not the file’s fault. Retry in a moment; if it happens again, quote the reference code.',
       SERVER_UNAVAILABLE: 'It may be starting up after being idle (up to a minute). Wait and retry.',
+      UPLOAD_INCOMPLETE: 'Usually the connection dropped during the upload. Retry with good signal or Wi-Fi.',
+      UPLOAD_INVALID: 'Upload one file at a time with the upload button.',
+      BAD_REQUEST: 'Retry; if it happens again, quote the reference code and the detail.',
       NETWORK: 'Check your internet connection and retry.',
       TOO_MANY_REQUESTS: 'You uploaded many files in a row. Wait a minute and retry.',
     },
@@ -126,6 +130,7 @@ export const en: Dict = {
   categoryType: { income: 'Income', expense: 'Expense' },
   common: { loading: 'Loading…', error: 'Something went wrong. Please try again.', confirm: 'Confirm', close: 'Close', yes: 'Yes', no: 'No' },
   errors: {
+    UPLOAD_INCOMPLETE: 'The file did not reach the server complete.', UPLOAD_INVALID: 'The upload is not in the expected format.', BAD_REQUEST: 'The server rejected the request.',
     INTERNAL_ERROR: 'Internal server error.', SERVER_UNAVAILABLE: 'The server is not responding right now.',
     HTTP: 'Unexpected server error (HTTP {{status}}).',
     PDF_NO_TEXT: 'The PDF has no text: it looks like an image or a scan.',

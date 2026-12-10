@@ -16,6 +16,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     req.clone({
       setHeaders: {
         'X-Requested-With': 'aureus',
+        // Keep the service worker out of API traffic: it caches nothing there, and Safari can
+        // truncate file uploads that pass through a service worker.
+        'ngsw-bypass': 'true',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });

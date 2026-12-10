@@ -33,6 +33,7 @@ export const es = {
     uploading: 'Procesando y cifrando…', success: '{{imported}} movimientos importados',
     duplicates: '{{n}} duplicados ignorados', period: 'Periodo {{from}} → {{to}}',
     retry: 'Reintentar', ref: 'Código de referencia: {{ref}}', alreadyTried: 'Ya probaste este archivo y falló por lo mismo. Revisa la indicación de abajo.',
+    detail: 'Detalle: {{detail}}',
     busy: 'Este archivo ya se está subiendo.',
     hint: {
       NO_TRANSACTIONS: 'Comprueba que es el extracto de movimientos de la cuenta (no un recibo ni un resumen). Si tu banco permite exportar a Excel, prueba con ese formato.',
@@ -44,8 +45,11 @@ export const es = {
       FILE_ALREADY_IMPORTED: 'Si quieres reemplazarlo, borra antes esa importación en Importar.',
       TOO_MANY_ROWS: 'Divide el extracto en periodos más cortos.',
       FILE_TOO_LARGE: 'Divide el extracto en periodos más cortos o expórtalo a Excel, que ocupa menos.',
-      INTERNAL_ERROR: 'No es culpa del archivo. Reintenta en un momento; si se repite, comunica el código de referencia.',
+    INTERNAL_ERROR: 'No es culpa del archivo. Reintenta en un momento; si se repite, comunica el código de referencia.',
       SERVER_UNAVAILABLE: 'Puede estar arrancando tras un rato sin uso (tarda hasta un minuto). Espera y reintenta.',
+      UPLOAD_INCOMPLETE: 'Suele ser un corte de conexión durante la subida. Reintenta con buena cobertura o wifi.',
+      UPLOAD_INVALID: 'Sube un solo archivo cada vez desde el botón de subir.',
+      BAD_REQUEST: 'Reintenta; si se repite, comunica el código de referencia y el detalle.',
       NETWORK: 'Comprueba tu conexión a internet y reintenta.',
       TOO_MANY_REQUESTS: 'Has subido muchos archivos seguidos. Espera un minuto y reintenta.',
     },
@@ -124,6 +128,7 @@ export const es = {
   categoryType: { income: 'Ingreso', expense: 'Gasto' },
   common: { loading: 'Cargando…', error: 'Algo ha ido mal. Inténtalo de nuevo.', confirm: 'Confirmar', close: 'Cerrar', yes: 'Sí', no: 'No' },
   errors: {
+    UPLOAD_INCOMPLETE: 'El archivo no llegó completo al servidor.', UPLOAD_INVALID: 'La subida no tiene el formato esperado.', BAD_REQUEST: 'El servidor rechazó la petición.',
     INTERNAL_ERROR: 'Error interno del servidor.', SERVER_UNAVAILABLE: 'El servidor no responde ahora mismo.',
     HTTP: 'Error inesperado del servidor (HTTP {{status}}).',
     PDF_NO_TEXT: 'El PDF no contiene texto: parece una imagen o un escaneo.',

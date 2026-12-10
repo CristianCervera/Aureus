@@ -2,7 +2,7 @@ import { HttpEventType } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { lastValueFrom, tap } from 'rxjs';
 import { Api } from '../core/api.service';
-import { errorCode, errorRef } from '../core/auth.service';
+import { errorCode, errorDetail, errorRef } from '../core/auth.service';
 import { DatePipe } from '../core/format';
 import { I18n } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
@@ -21,12 +21,13 @@ interface Job {
   code?: string;
   error?: string;
   ref?: string;
+  detail?: string;
   /** Re-picked after failing for a reason that retrying will not fix. */
   repeated?: boolean;
 }
 
 /** Failures that may go away on their own: only these offer "Retry". */
-const TRANSIENT = new Set(['NETWORK', 'SERVER_UNAVAILABLE', 'INTERNAL_ERROR', 'TOO_MANY_REQUESTS']);
+const TRANSIENT = new Set(['NETWORK', 'SERVER_UNAVAILABLE', 'INTERNAL_ERROR', 'TOO_MANY_REQUESTS', 'UPLOAD_INCOMPLETE', 'BAD_REQUEST']);
 
 const ACCEPT = '.pdf,.xlsx,.xls,.csv,application/pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -73,6 +74,7 @@ const ACCEPT = '.pdf,.xlsx,.xls,.csv,application/pdf,text/csv,application/vnd.ms
                   <div class="meta err">{{ j.error }}</div>
                   @if (j.repeated) { <div class="meta warn">{{ 'upload.alreadyTried' | t }}</div> }
                   @if (hint(j.code); as h) { <div class="meta hint">{{ h }}</div> }
+                  @if (j.detail) { <div class="meta ref">{{ 'upload.detail' | t: { detail: j.detail } }}</div> }
                   @if (j.ref) { <div class="meta ref">{{ 'upload.ref' | t: { ref: j.ref } }}</div> }
                   @if (transient(j.code)) {
                     <button type="button" class="btn btn-sm retry" (click)="retry(j)"><app-icon name="rotate-ccw" [size]="14" /> {{ 'upload.retry' | t }}</button>
@@ -158,11 +160,11 @@ export class Dropzone {
   }
 
   protected transient(code?: string): boolean {
-    return !!code && TRANSIENT.has(code);
+    return !!code && (TRANSIENT.has(code) || code.startsWith('HTTP_'));
   }
 
   protected retry(job: Job) {
-    this.patch(job.id, { state: 'uploading', progress: 2, code: undefined, error: undefined, ref: undefined, repeated: false });
+    this.patch(job.id, { state: 'uploading', progress: 2, code: undefined, error: undefined, ref: undefined, detail: undefined, repeated: false });
     void this.upload(job.id, job.file);
   }
 
@@ -207,12 +209,13 @@ export class Dropzone {
         this.imported.emit(res.body);
       }
     } catch (err) {
-      this.fail(id, errorCode(err) || 'FILE_UNREADABLE', errorRef(err));
+      this.fail(id, errorCode(err) || 'FILE_UNREADABLE', errorRef(err), errorDetail(err));
     }
   }
 
-  private fail(id: number, code: string, ref?: string) {
-    this.patch(id, { state: 'error', code, error: this.i18n.error(code), ref });
+  private fail(id: number, code: string, ref?: string, detail?: string) {
+    // Any HTTP_<status> without a known code is worth a retry and must show what the server said.
+    this.patch(id, { state: 'error', code, error: this.i18n.error(code), ref, detail });
   }
 
   /** Moves a job to the top and shakes it, so the user sees which earlier attempt it is. */

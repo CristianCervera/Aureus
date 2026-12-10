@@ -111,6 +111,12 @@ export function errorCode(err: unknown): string {
   return '';
 }
 
+/** The library's own words for a failure the API could only classify roughly. */
+export function errorDetail(err: unknown): string | undefined {
+  const detail = err instanceof HttpErrorResponse ? err.error?.detail : undefined;
+  return typeof detail === 'string' ? detail.slice(0, 200) : undefined;
+}
+
 /** The reference the API attaches to unexpected errors, to quote when reporting them. */
 export function errorRef(err: unknown): string | undefined {
   const ref = err instanceof HttpErrorResponse ? err.error?.ref : undefined;
